@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: jurisdi-central
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements_central.txt
+    startCommand: gunicorn jurisdi_server_central:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    envVars:
+      - key: JURISDI_HTTPS
+        value: "1"
+      - key: JURISDI_TSJ_KEY
+        generateValue: true
+      - key: JURISDI_SECRET_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_GOOGLE_EMAIL
+        value: "avalos.javier1982@gmail.com"
+      # URL pública del frontend en Firebase Hosting (para que Google OAuth regrese ahí)
+      - key: JURISDI_PUBLIC_URL
+        sync: false
