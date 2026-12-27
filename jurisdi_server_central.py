@@ -25,7 +25,7 @@ except ImportError:
 import tsj_sync
 
 FIREBASE_PROJECT_ID = os.environ.get('FIREBASE_PROJECT_ID') or 'jarm26'
-ADMIN_EMAILS = {'jarm9478@gmail.com', '08fiz0030g@gmail.com'}
+ADMIN_EMAILS = {'jarm9478@gmail.com', '08fiz0030g@gmail.com', 'avalos.javier1982@gmail.com'}
 _extra_admins = os.environ.get('ADMIN_GOOGLE_EMAIL', '')
 for _adm in re.split(r'[,;\s]+', _extra_admins):
     if _adm.strip():
@@ -492,7 +492,7 @@ def _origen_permitido(origin):
     if netloc == request.host.lower():
         return True
     host_only = netloc.split(':')[0]
-    if host_only in ('localhost', '127.0.0.1', 'jurisdi-325.web.app', 'jurisdi-325.firebaseapp.com'):
+    if host_only in ('localhost', '127.0.0.1', 'jurisdi-325.web.app', 'jurisdi-325.firebaseapp.com', 'jarm26.web.app', 'jarm26.firebaseapp.com'):
         return True
     extra = os.environ.get('JURISDI_ALLOWED_ORIGINS', '')
     for item in re.split(r'[,;\s]+', extra):
