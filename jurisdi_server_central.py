@@ -371,7 +371,8 @@ def _verificar_token_firebase():
         return None
     try:
         decoded = fb_auth.verify_id_token(token, app=app_fb)
-    except Exception:
+    except Exception as exc:
+        print("ERROR verify_id_token:", repr(exc), flush=True)
         return None
     uid = decoded.get('uid') or decoded.get('sub') or ''
     email = str(decoded.get('email') or '').strip().lower()
