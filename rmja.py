@@ -1227,6 +1227,21 @@ def state_get():
             if u['role'] != 'admin':
                 v = _filtrar_para_abogado(r['key'], v, u)
             out[r['key']] = v
+    # Si SQLite está vacío en Render, leer directo desde Cloud Firestore (jarm26)
+    fs = _get_firestore()
+    if fs is not None:
+        if not out.get('jurisdi_expedientes'):
+            try:
+                docs = [d.to_dict() or {} for d in fs.collection('jarm_expedientes').stream()]
+                out['jurisdi_expedientes'] = _filtrar_para_abogado('jurisdi_expedientes', docs, u) if u['role'] != 'admin' else docs
+            except Exception as e:
+                print('Error leyendo jarm_expedientes en /api/state:', e, flush=True)
+        if not out.get('jurisdi_eventos_ia'):
+            try:
+                docs = [d.to_dict() or {} for d in fs.collection('jarm_eventos_ia').limit(500).stream()]
+                out['jurisdi_eventos_ia'] = _filtrar_para_abogado('jurisdi_eventos_ia', docs, u) if u['role'] != 'admin' else docs
+            except Exception as e:
+                print('Error leyendo jarm_eventos_ia en /api/state:', e, flush=True)
     return jsonify(out)
 
 
