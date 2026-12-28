@@ -1491,7 +1491,7 @@ def _cargar_expedientes_fuente():
     fs = _get_fs()
     if fs is not None:
         try:
-            docs = [d.to_dict() or {} for d in fs.collection('jurisdi_expedientes').stream()]
+            docs = [d.to_dict() or {} for d in fs.collection('jarm_expedientes').stream()]
             if docs:
                 return docs
         except Exception as exc:
