@@ -1228,7 +1228,7 @@ def state_get():
                 v = _filtrar_para_abogado(r['key'], v, u)
             out[r['key']] = v
     # Si SQLite está vacío en Render, leer directo desde Cloud Firestore (jarm26)
-    fs = _get_firestore()
+    fs = _get_fs()
     if fs is not None:
         if not out.get('jurisdi_expedientes'):
             try:
