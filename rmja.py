@@ -2655,6 +2655,22 @@ def _bq_sync_route():
     r = subprocess.run(['python3', '/Users/javy/Desktop/rmja-firebase/bigquery_sync.py'], capture_output=True, text=True)
     return jsonify({'ok': r.returncode == 0, 'mensaje': r.stdout.strip() or r.stderr.strip()})
 
+@app.route('/api/pjf/buscar', methods=['GET'])
+def api_pjf_buscar():
+    q = (request.args.get('q') or '').strip().lower()
+    registros = _leer_pjf_registros() or []
+    if q:
+        filtrados = []
+        for r in registros:
+            texto = ' '.join(str(r.get(k) or '') for k in (
+                'neun', 'numero_expediente', 'parte', 'organo_jurisdiccional', 'sintesis', 'resumen_ia'
+            )).lower()
+            if q in texto:
+                filtrados.append(r)
+        registros = filtrados
+    return jsonify(ok=True, total=len(registros), items=registros[:50])
+
+
 if __name__ == '__main__':
     main()
 else:
