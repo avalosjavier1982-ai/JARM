@@ -1534,7 +1534,7 @@ def guardar_resultados(resultados):
             if fs is not None and fb_firestore is not None:
                 doc_id = hashlib.sha256(('%s|%s' % (clave, h)).encode()).hexdigest()[:40]
                 try:
-                    fs.collection('tsj_results').document(doc_id).create({
+                    fs.collection('jarm_tsj_results').document(doc_id).create({
                         'exp_key': clave,
                         'content_hash': h,
                         'payload': it,
@@ -1704,7 +1704,7 @@ def tsj_pending():
     fs = _get_fs()
     if fs is not None:
         try:
-            docs = list(fs.collection('tsj_results').where('consumed', '==', False).stream())
+            docs = list(fs.collection('jarm_tsj_results').where('consumed', '==', False).stream())
             if docs:
                 return jsonify(
                     ids=[d.id for d in docs],
@@ -1733,7 +1733,7 @@ def tsj_ack():
         if fs is not None:
             for doc_id in fs_ids:
                 try:
-                    fs.collection('tsj_results').document(doc_id).update({'consumed': True})
+                    fs.collection('jarm_tsj_results').document(doc_id).update({'consumed': True})
                     marcados += 1
                 except Exception:
                     pass
