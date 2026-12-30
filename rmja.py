@@ -955,12 +955,12 @@ def api_me():
 @app.post('/api/login')
 def api_login():
     d = request.get_json(silent=True) or {}
-    usuario, pw = norm_usuario(d.get('usuario')), str(d.get('password') or '')
+    raw_u = str(d.get('usuario') or '').strip(); usuario = raw_u.lower() if '@' in raw_u else norm_usuario(raw_u); pw = str(d.get('password') or '')
     if not usuario or not pw:
         return jsonify(error='Ingrese usuario y contraseña.'), 400
     espera = _mem_bloqueado('u:' + usuario)
     with db() as c:
-        u = c.execute('SELECT * FROM users WHERE usuario=? AND active=1', (usuario,)).fetchone()
+        u = c.execute('SELECT * FROM users WHERE (lower(usuario)=? OR lower(google_email)=?) AND active=1', (usuario, usuario)).fetchone()
         if u and u['locked_until'] > time.time():
             espera = max(espera, u['locked_until'] - time.time())
     if espera:
@@ -975,9 +975,9 @@ def api_login():
         with db() as c:
             n = u['failed'] + 1
             if n >= MAX_FALLOS:
-                c.execute('UPDATE users SET failed=0, locked_until=? WHERE usuario=?', (time.time() + BLOQUEO_SEG, usuario))
+                c.execute('UPDATE users SET failed=0, locked_until=? WHERE usuario=?', (time.time() + BLOQUEO_SEG, u['usuario']))
             else:
-                c.execute('UPDATE users SET failed=? WHERE usuario=?', (n, usuario))
+                c.execute('UPDATE users SET failed=? WHERE usuario=?', (n, u['usuario']))
         auditar('login.fallido', usuario, usuario)
         return jsonify(error='Credenciales incorrectas.'), 401
     with db() as c:
@@ -1536,7 +1536,10 @@ def guardar_resultados(resultados):
     fs = _get_fs()
     with db() as c:
         for it in resultados:
-            clave = '%s|%s|%s' % (it.get('clave_juzgado'), it.get('cuadernillo'), it.get('numero'))
+            juz = str(it.get('clave_juzgado') or '').strip()
+            cuad = str(it.get('cuadernillo') or '').strip().upper()
+            num = ''.join(ch for ch in str(it.get('numero') or '') if ch.isdigit())
+            clave = '%s|%s|%s' % (juz, cuad, num)
             cuerpo = json.dumps(it, ensure_ascii=False, sort_keys=True)
             h = hashlib.sha256(cuerpo.encode()).hexdigest()
             nuevo_local = False
@@ -2685,6 +2688,14 @@ def api_pjf_buscar():
         registros = filtrados
     return jsonify(ok=True, total=len(registros), items=registros[:50])
 
+
+
+try:
+    from pjf_routes import pjf_bp, init_pjf_db
+    init_pjf_db()
+    app.register_blueprint(pjf_bp)
+except Exception as _pjf_err:
+    print("[PJF] Error cargando pjf_routes:", _pjf_err)
 
 if __name__ == '__main__':
     main()
