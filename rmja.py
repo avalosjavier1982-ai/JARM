@@ -1771,6 +1771,67 @@ def _puede_ver_expediente(u, clave, cuad, numero):
     return False
 
 
+
+import base64 as _b64_tsj
+
+def _doc_fs_id(clave, cuad, num, nombre):
+    clave_l = re.sub(r'\D', '', str(clave or ''))
+    cuad_l = re.sub(r'[^A-Za-z0-9]', '', str(cuad or 'E').upper())
+    num_l = re.sub(r'[^A-Za-z0-9_-]', '_', str(num or '').strip())
+    nom_l = re.sub(r'[^A-Za-z0-9._-]', '_', str(nombre or '').strip())
+    return f"{clave_l}__{cuad_l}__{num_l}__{nom_l}"[:240]
+
+def _respaldar_doc_fs(clave, cuad, num, ruta_archivo):
+    fs = _get_fs()
+    if not fs or not ruta_archivo or not ruta_archivo.exists():
+        return False
+    try:
+        raw = ruta_archivo.read_bytes()
+        if len(raw) > 700_000:  # respetar limite 1 MB de Firestore
+            return False
+        doc_id = _doc_fs_id(clave, cuad, num, ruta_archivo.name)
+        fs.collection('tsj_docs_respaldo').document(doc_id).set({
+            'clave': re.sub(r'\D', '', str(clave or '')),
+            'cuad': re.sub(r'[^A-Za-z0-9]', '', str(cuad or 'E').upper()),
+            'num': str(num or '').strip(),
+            'archivo': ruta_archivo.name,
+            'b64': _b64_tsj.b64encode(raw).decode('ascii'),
+        })
+        return True
+    except Exception:
+        return False
+
+def _listar_docs_fs(clave, cuad, num):
+    fs = _get_fs()
+    if not fs:
+        return []
+    try:
+        clave_l = re.sub(r'\D', '', str(clave or ''))
+        cuad_l = re.sub(r'[^A-Za-z0-9]', '', str(cuad or 'E').upper())
+        num_l = str(num or '').strip()
+        q = (fs.collection('tsj_docs_respaldo')
+               .where('clave', '==', clave_l)
+               .where('cuad', '==', cuad_l)
+               .where('num', '==', num_l))
+        return [d.to_dict().get('archivo') for d in q.stream() if d.to_dict().get('archivo')]
+    except Exception:
+        return []
+
+def _leer_doc_fs(clave, cuad, num, nombre):
+    fs = _get_fs()
+    if not fs:
+        return None
+    try:
+        doc_id = _doc_fs_id(clave, cuad, num, nombre)
+        snap = fs.collection('tsj_docs_respaldo').document(doc_id).get()
+        if not snap.exists:
+            return None
+        b64 = (snap.to_dict() or {}).get('b64')
+        return _b64_tsj.b64decode(b64) if b64 else None
+    except Exception:
+        return None
+
+
 def _carpeta_exp(clave, cuad, numero):
     return DOCS / re.sub(r'\D', '', clave) / ('%s_%s' % (re.sub(r'[^A-Za-z0-9]', '', cuad.upper()), tsj_sync._slug(numero)))
 
@@ -1783,7 +1844,16 @@ def tsj_docs():
     if not _puede_ver_expediente(u, re.sub(r'\D', '', clave), cuad, num):
         return jsonify(error='Sin acceso'), 403
     carp = _carpeta_exp(clave, cuad, num)
-    archivos = sorted(p.name for p in carp.glob('*') if p.is_file() and p.suffix != '.txt') if carp.exists() else []
+    locales = {p.name for p in carp.glob('*') if p.is_file() and p.suffix != '.txt'} if carp.exists() else set()
+    # Respaldar en Firestore cualquier archivo que siga en disco
+    for nom in locales:
+        _respaldar_doc_fs(clave, cuad, num, carp / nom)
+    remotos = set(_listar_docs_fs(clave, cuad, num))
+    locales = {p.name for p in carp.glob('*') if p.is_file() and p.suffix != '.txt'} if carp.exists() else set()
+    for nom in locales:
+        _respaldar_doc_fs(clave, cuad, num, carp / nom)
+    remotos = set(_listar_docs_fs(clave, cuad, num))
+    archivos = sorted(locales | remotos)
     return jsonify(archivos=archivos)
 
 
