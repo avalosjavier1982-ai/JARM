@@ -1890,11 +1890,16 @@ def tsj_doc():
     if not _puede_ver_expediente(u, re.sub(r'\D', '', clave), cuad, num) or '/' in nombre or '\\' in nombre or nombre.startswith('.'):
         return jsonify(error='Sin acceso'), 403
     f = _carpeta_exp(clave, cuad, num) / nombre
-    if not f.is_file():
-        abort(404)
-    # ver=1: abrir en el navegador solo PDF e imagenes (el HTML del TSJ siempre se descarga, nunca se ejecuta aqui)
     en_linea = request.args.get('ver') == '1' and f.suffix.lower() in ('.pdf', '.jpg', '.jpeg', '.png')
-    return send_file(f, as_attachment=not en_linea, download_name=nombre)
+    if f.is_file():
+        _respaldar_doc_fs(clave, cuad, num, f)
+        return send_file(f, as_attachment=not en_linea, download_name=nombre)
+    raw_fs = _leer_doc_fs(clave, cuad, num, nombre)
+    if raw_fs is None:
+        abort(404)
+    import io, mimetypes
+    mime = mimetypes.guess_type(nombre)[0] or 'application/octet-stream'
+    return send_file(io.BytesIO(raw_fs), mimetype=mime, as_attachment=not en_linea, download_name=nombre)
 
 
 # Sincronizacion remota (script en Termux/PC que empuja a un servidor JURISDI publicado)
