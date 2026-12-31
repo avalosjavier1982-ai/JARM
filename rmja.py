@@ -2754,10 +2754,38 @@ def _bq_sync_route():
     r = subprocess.run(['python3', '/Users/javy/Desktop/rmja-firebase/bigquery_sync.py'], capture_output=True, text=True)
     return jsonify({'ok': r.returncode == 0, 'mensaje': r.stdout.strip() or r.stderr.strip()})
 
+
+def _leer_pjf_fs():
+    fs = _get_fs()
+    if not fs:
+        return []
+    try:
+        out = []
+        for d in fs.collection('pjf_amparos').stream():
+            data = d.to_dict() or {}
+            data.setdefault('neun', d.id)
+            out.append(data)
+        return out
+    except Exception:
+        return []
+
+def _guardar_pjf_fs(data):
+    fs = _get_fs()
+    if not fs:
+        return False
+    try:
+        doc_id = re.sub(r'[^A-Za-z0-9_-]', '_', str(data.get('neun') or data.get('numero_expediente') or '').strip())
+        if not doc_id:
+            return False
+        fs.collection('pjf_amparos').document(doc_id).set(data, merge=True)
+        return True
+    except Exception:
+        return False
+
 @app.route('/api/pjf/buscar', methods=['GET'])
 def api_pjf_buscar():
     q = (request.args.get('q') or '').strip().lower()
-    registros = _leer_pjf_registros() or []
+    registros = (_leer_pjf_registros() or []) + _leer_pjf_fs()
     if q:
         filtrados = []
         for r in registros:
@@ -2777,6 +2805,26 @@ try:
     app.register_blueprint(pjf_bp)
 except Exception as _pjf_err:
     print("[PJF] Error cargando pjf_routes:", _pjf_err)
+
+
+@app.route('/api/pjf/registrar', methods=['POST'])
+def api_pjf_registrar():
+    body = request.get_json(silent=True) or {}
+    num = str(body.get('numero_expediente') or body.get('num') or '').strip()
+    neun = str(body.get('neun') or num).strip()
+    if not num and not neun:
+        return jsonify(ok=False, error='Falta numero_expediente o neun'), 400
+    doc = {
+        'neun': neun,
+        'numero_expediente': num or neun,
+        'parte': str(body.get('parte') or '').strip(),
+        'organo_jurisdiccional': str(body.get('organo_jurisdiccional') or body.get('organo') or '').strip(),
+        'sintesis': str(body.get('sintesis') or '').strip(),
+        'resumen_ia': str(body.get('resumen_ia') or '').strip(),
+        'origen': 'manual',
+    }
+    ok = _guardar_pjf_fs(doc)
+    return jsonify(ok=ok, item=doc)
 
 if __name__ == '__main__':
     main()
