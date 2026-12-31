@@ -2821,6 +2821,10 @@ def api_pjf_registrar():
         'organo_jurisdiccional': str(body.get('organo_jurisdiccional') or body.get('organo') or '').strip(),
         'sintesis': str(body.get('sintesis') or '').strip(),
         'resumen_ia': str(body.get('resumen_ia') or '').strip(),
+        'fecha_auto': str(body.get('fecha_auto') or '').strip(),
+        'fecha_publicacion': str(body.get('fecha_publicacion') or '').strip(),
+        'tipo_actuacion': str(body.get('tipo_actuacion') or '').strip(),
+        'ultima_actuacion': str(body.get('ultima_actuacion') or body.get('sintesis') or '').strip(),
         'origen': 'manual',
     }
     ok = _guardar_pjf_fs(doc)
