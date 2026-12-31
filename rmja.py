@@ -1900,6 +1900,12 @@ def tsj_doc():
     import io, mimetypes
     mime = mimetypes.guess_type(nombre)[0] or 'application/octet-stream'
     return send_file(io.BytesIO(raw_fs), mimetype=mime, as_attachment=not en_linea, download_name=nombre)
+    raw_fs = _leer_doc_fs(clave, cuad, num, nombre)
+    if raw_fs is None:
+        abort(404)
+    import io, mimetypes
+    mime = mimetypes.guess_type(nombre)[0] or 'application/octet-stream'
+    return send_file(io.BytesIO(raw_fs), mimetype=mime, as_attachment=not en_linea, download_name=nombre)
 
 
 # Sincronizacion remota (script en Termux/PC que empuja a un servidor JURISDI publicado)
